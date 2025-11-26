@@ -1,0 +1,176 @@
+<!DOCTYPE html>
+<html lang="th">
+
+<head>
+  <meta charset="UTF-8" />
+  <title>BU Feedback Board</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <style>
+    body {
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI",
+        sans-serif;
+      background: #f5f5f5;
+      margin: 0;
+      padding: 0;
+    }
+
+    .container {
+      max-width: 800px;
+      margin: 40px auto;
+      background: #ffffff;
+      border-radius: 12px;
+      box-shadow: 0 8px 20px rgba(0, 0, 0, 0.06);
+      padding: 32px;
+    }
+
+    h1 {
+      text-align: center;
+      color: #c70000;
+      margin-bottom: 4px;
+    }
+
+    .subtitle {
+      text-align: center;
+      color: #555;
+      margin-bottom: 24px;
+    }
+
+    label {
+      display: block;
+      margin-top: 16px;
+      margin-bottom: 4px;
+      font-weight: 600;
+    }
+
+    select,
+    input,
+    textarea {
+      width: 100%;
+      padding: 10px 12px;
+      border-radius: 6px;
+      border: 1px solid #ccc;
+      font-size: 14px;
+      box-sizing: border-box;
+    }
+
+    textarea {
+      min-height: 120px;
+      resize: vertical;
+    }
+
+    .hint {
+      font-size: 12px;
+      color: #777;
+      margin-top: 4px;
+    }
+
+    .btn {
+      width: 100%;
+      margin-top: 24px;
+      padding: 12px;
+      border: none;
+      border-radius: 999px;
+      background: #c70000;
+      color: #fff;
+      font-size: 16px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .btn:hover {
+      background: #a00000;
+    }
+
+    .note {
+      font-size: 12px;
+      color: #777;
+      margin-top: 16px;
+      text-align: center;
+      line-height: 1.5;
+    }
+  </style>
+</head>
+
+<body>
+  <div class="container">
+    <h1>BU Feedback Board</h1>
+    <p class="subtitle">กระดานรับฟีดแบ็กออนไลน์ของมหาวิทยาลัย</p>
+
+    <form id="feedbackForm">
+      <label for="feedbackType">ประเภทฟีดแบ็ก</label>
+      <select id="feedbackType" required>
+        <option value="" disabled selected>--- เลือกประเภท ---</option>
+        <option value="ข้อเสนอแนะ">ข้อเสนอแนะ</option>
+        <option value="ร้องเรียน">ร้องเรียน</option>
+        <option value="ชมเชย">ชมเชย</option>
+        <option value="อื่น ๆ">อื่น ๆ</option>
+      </select>
+
+      <label for="name">ชื่อ (ไม่บอกก็ได้)</label>
+      <input id="name" type="text" placeholder="เช่น นักศึกษาปี 3 BU" />
+
+      <label for="faculty">คณะ / หน่วยงาน</label>
+      <input id="faculty" type="text" placeholder="เช่น คณะเทคโนโลยีสารสนเทศ" required />
+
+      <label for="detail">รายละเอียดฟีดแบ็ก</label>
+      <textarea id="detail" placeholder="พิมพ์ข้อเสนอแนะหรือปัญหาที่ต้องการแจ้งที่นี่" required></textarea>
+
+      <button type="submit" class="btn">ส่งฟีดแบ็ก</button>
+
+      <p class="note">
+        หมายเหตุ: ข้อมูลนี้เป็นเพียงต้นแบบงานวิชาโปรเจค ส่วนข้อมูลจริงสามารถเชื่อมต่อกับระบบฐานข้อมูลของมหาวิทยาลัยได้
+      </p>
+    </form>
+  </div>
+
+  <script>
+    // ถ้า IP EC2 เปลี่ยน ให้แก้แค่บรรทัดนี้
+    const API_URL = "http://52.90.3.184:3000/feedback";
+
+    const form = document.getElementById("feedbackForm");
+
+    form.addEventListener("submit", async (e) => {
+      e.preventDefault();
+
+      const body = {
+        type: document.getElementById("feedbackType").value,
+        name: document.getElementById("name").value || "ไม่ระบุชื่อ",
+        faculty: document.getElementById("faculty").value,
+        detail: document.getElementById("detail").value,
+      };
+
+      if (!body.type || !body.faculty || !body.detail) {
+        alert("กรุณากรอกข้อมูลให้ครบก่อนส่งฟีดแบ็กนะ");
+        return;
+      }
+
+      try {
+        const res = await fetch(API_URL, {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+          },
+          body: JSON.stringify(body),
+        });
+
+        if (!res.ok) {
+          throw new Error("HTTP status " + res.status);
+        }
+
+        const data = await res.json();
+
+        if (data.status === "success") {
+          alert(data.message || "ส่งฟีดแบ็กเรียบร้อยแล้ว ✨");
+          form.reset();
+        } else {
+          alert("มีบางอย่างผิดพลาด ลองใหม่อีกครั้งนะ");
+        }
+      } catch (err) {
+        console.error(err);
+        alert("เชื่อมต่อเซิร์ฟเวอร์ไม่ได้ ลองใหม่อีกครั้งหรือติดต่อผู้ดูแลระบบ");
+      }
+    });
+  </script>
+</body>
+
+</html>
